@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { useParams, useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type NormalizedAssessmentResult, type TraitScores, adaptApiResult } from "../lib/normalized";
+import { fetchResultWithFallback } from "../lib/local-assessment";
 
 const TRAITS: { key: keyof TraitScores; label: string; spiritual: string; scripture: string }[] = [
   { key: "conscientiousness",  label: "Conscientiousness",   spiritual: "Spiritual Mind",  scripture: "Romans 12:2"  },
@@ -36,9 +37,8 @@ function isNormalizedAssessmentResult(value: unknown): value is NormalizedAssess
 }
 
 async function fetchResult(token: string) {
-  const res = await fetch(`/api/assessment/result/${token}`);
-  if (!res.ok) throw new Error("Profile not found.");
-  return adaptApiResult(await res.json());
+  const result = await fetchResultWithFallback(token);
+  return adaptApiResult(result);
 }
 
 function useResultQuery(token?: string) {
@@ -123,7 +123,9 @@ export function ResultsSummary() {
       const html = await res.text();
       const win = window.open("", "_blank");
       if (win) { win.document.write(html); win.document.close(); setTimeout(() => win.print(), 700); }
-    } catch { alert("PDF generation failed. Please try again."); }
+    } catch {
+      window.print();
+    }
     finally { setPdfLoading(false); }
   };
 

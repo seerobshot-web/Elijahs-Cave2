@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { useLocation } from "wouter";
+import { submitAssessmentWithFallback } from "@/lib/local-assessment";
 
 const QUESTIONS = [
   "I approach my spiritual practices with careful planning and follow-through, rarely missing commitments I've made to growth.",
@@ -56,13 +57,7 @@ export default function Assessment() {
       setError(null);
       try {
         const arr = Array.from({ length: total }, (_, i) => newAnswers[i] ?? 3);
-        const res = await fetch("/api/assessment/submit", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ answers: arr }),
-        });
-        if (!res.ok) throw new Error();
-        const data = await res.json();
+        const data = await submitAssessmentWithFallback(arr);
         navigate(`/results/${data.token}`);
       } catch {
         setError("Submission failed. Please try again.");
